@@ -134,10 +134,10 @@ export function GameOverModal() {
               value={coinsEarned.toLocaleString('id-ID')}
             />
 
-            {/* Submit Score to PostgreSQL Leaderboard Row */}
+            {/* Submit Score to Leaderboard Row */}
             <div className="pt-2.5 mt-1 border-t border-white/15">
               <div className="text-[10px] font-display font-bold text-amber-300 uppercase mb-1.5">
-                SIMPAN SKOR KE DATABASE PERINGKAT
+                KIRIM SKOR KE PAPAN PERINGKAT
               </div>
               <div className="flex items-center gap-2">
                 <input

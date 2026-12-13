@@ -122,10 +122,10 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
             <Trophy className="w-6 h-6 text-[#FACC15] fill-[#FACC15]" />
             <div>
               <h2 className="font-display font-black text-lg sm:text-2xl tracking-wider text-white uppercase">
-                PAPAN PERINGKAT & CLOUD SAVE
+                PAPAN PERINGKAT & AKUN
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-300">
-                Terhubung dengan Digitalside ID & Database PostgreSQL
+                Peringkat Pejuang Jalanan &amp; Simpan Progres Digitalside ID
               </p>
             </div>
           </div>
@@ -148,7 +148,7 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-display font-black uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">
-                  AUTENTIKASI DIGITALSIDE ID
+                  AKUN DIGITALSIDE ID
                 </span>
                 {connected && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
@@ -225,7 +225,7 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
                       className="px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-[#0F172A] font-display font-black text-xs flex items-center gap-1.5 cursor-pointer shadow disabled:opacity-60"
                     >
                       <CloudUpload className="w-4 h-4" />
-                      <span>Simpan ke DB</span>
+                      <span>Simpan Progres</span>
                     </button>
                     <button
                       onClick={handleCloudRestore}
@@ -233,7 +233,7 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
                       className="px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#FDE047] to-[#CA8A04] text-[#0F172A] font-display font-black text-xs flex items-center gap-1.5 cursor-pointer shadow disabled:opacity-60"
                     >
                       <CloudDownload className="w-4 h-4" />
-                      <span>Muat dari DB</span>
+                      <span>Muat Progres</span>
                     </button>
                   </div>
                 </div>
@@ -241,7 +241,7 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-slate-300">
-                  Penyimpanan progres (Koin, XP, Garasi, &amp; Upgrade) ke Cloud hanya berlaku untuk akun yang masuk menggunakan <strong className="text-sky-300">Digitalside ID</strong>.
+                  Masuk dengan akun <strong className="text-sky-300">Digitalside ID</strong> untuk menyimpan dan memulihkan progres permainan (Koin, XP, Garasi, &amp; Upgrade).
                 </p>
 
                 <DigitalsideConnectButton
@@ -305,7 +305,7 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
 
               {loading ? (
                 <div className="py-10 text-center text-sm text-slate-400">
-                  Memuat data peringkat dari server...
+                  Memuat papan peringkat...
                 </div>
               ) : entries.length === 0 ? (
                 <div className="py-10 text-center text-sm text-slate-400">

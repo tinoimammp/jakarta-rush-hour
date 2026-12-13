@@ -96,7 +96,7 @@ export function DigitalsideConnectButton({
       }, 500);
     } catch {
       setConnecting(false);
-      setError('Gagal menghubungi server autentikasi.');
+      setError('Gagal memulai proses masuk. Coba lagi sebentar.');
     }
   };
 

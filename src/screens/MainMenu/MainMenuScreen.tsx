@@ -60,7 +60,7 @@ export function MainMenuScreen() {
           )}
           <div className="text-left">
             <div className="text-[9px] font-display font-bold uppercase leading-none text-sky-300">
-              {connected ? '✓ DIGITALSIDE ID' : 'MASUK / CLOUD DB'}
+              {connected ? '✓ DIGITALSIDE ID' : 'MASUK AKUN'}
             </div>
             <div className="text-xs font-display font-black text-white leading-tight max-w-[140px] truncate">
               {connected ? user?.fullName || playerName : playerName}
@@ -110,7 +110,7 @@ export function MainMenuScreen() {
           >
             <Trophy className="w-5 h-5 text-[#FACC15]" />
             <span className="font-display font-extrabold text-sm sm:text-base tracking-wider text-[#FACC15] uppercase">
-              PERINGKAT & DB
+              PAPAN PERINGKAT
             </span>
           </button>
 

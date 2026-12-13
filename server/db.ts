@@ -388,7 +388,7 @@ export async function loadProfileWithAuth(
       if (result.rows.length === 0) {
         return {
           status: 404,
-          error: 'Profil belum tersimpan di database. Klik "Simpan ke DB" terlebih dahulu!',
+          error: 'Progres belum tersimpan di akun ini. Klik "Simpan Progres" terlebih dahulu!',
         };
       }
       const row = result.rows[0] as StoredProfileRecord;
@@ -405,7 +405,7 @@ export async function loadProfileWithAuth(
 
   const found = g.__jrhFallbackProfiles?.get(rawKey);
   if (!found) {
-    return { status: 404, error: 'Profil belum tersimpan di server.' };
+    return { status: 404, error: 'Progres belum tersimpan di akun ini.' };
   }
 
   return {

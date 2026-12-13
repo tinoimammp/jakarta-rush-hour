@@ -61,7 +61,7 @@ export async function syncProfileToDatabase(): Promise<{
   if (!auth.connected || !auth.user) {
     return {
       ok: false,
-      message: 'Masuk dengan Digitalside ID untuk menyimpan progres ke Cloud.',
+      message: 'Masuk dengan Digitalside ID terlebih dahulu untuk menyimpan progres.',
     };
   }
 
@@ -94,20 +94,17 @@ export async function syncProfileToDatabase(): Promise<{
     if (!res.ok) {
       return {
         ok: false,
-        message: data?.error || 'Gagal menyimpan progres ke server.',
+        message: data?.error || 'Gagal menyimpan progres. Coba lagi sebentar.',
       };
     }
 
     return {
       ok: true,
       source: data.source,
-      message:
-        data.source === 'postgres'
-          ? 'Progres Digitalside ID berhasil disimpan ke PostgreSQL!'
-          : 'Progres Digitalside ID berhasil disinkronkan ke server!',
+      message: 'Progres permainan berhasil disimpan ke akun Digitalside ID!',
     };
   } catch {
-    return { ok: false, message: 'Server tidak terjangkau.' };
+    return { ok: false, message: 'Koneksi bermasalah. Coba lagi sebentar.' };
   }
 }
 
@@ -119,7 +116,7 @@ export async function loadProfileFromDatabase(): Promise<{
   if (!auth.connected || !auth.user) {
     return {
       ok: false,
-      message: 'Masuk dengan Digitalside ID untuk memuat progres dari Cloud.',
+      message: 'Masuk dengan Digitalside ID terlebih dahulu untuk memuat progres.',
     };
   }
 
@@ -167,9 +164,9 @@ export async function loadProfileFromDatabase(): Promise<{
 
     return {
       ok: true,
-      message: `Data "${p.player_name}" berhasil dimuat dari database!`,
+      message: `Progres "${p.player_name}" berhasil dimuat!`,
     };
   } catch {
-    return { ok: false, message: 'Gagal terhubung ke server database.' };
+    return { ok: false, message: 'Koneksi bermasalah. Coba lagi sebentar.' };
   }
 }

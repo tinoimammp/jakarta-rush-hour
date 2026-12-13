@@ -34,7 +34,7 @@ export async function handleAuthUrl(req: IncomingMessage, res: ServerResponse): 
   const creds = getDigitalsideCredentials();
   if (!creds) {
     sendJson(res, 500, {
-      error: 'Layanan login Digitalside ID belum diaktifkan di server ini.',
+      error: 'Login Digitalside ID sedang tidak tersedia sementara.',
       configured: false,
     });
     return;
@@ -94,7 +94,7 @@ export async function handleAuthCallback(req: IncomingMessage, res: ServerRespon
     sendHtml(
       res,
       400,
-      renderOAuthCallbackHtml(false, 'State OAuth tidak valid atau kedaluwarsa. Coba login lagi.')
+      renderOAuthCallbackHtml(false, 'Sesi login sudah kedaluwarsa. Silakan coba masuk lagi.')
     );
     return;
   }
@@ -104,7 +104,7 @@ export async function handleAuthCallback(req: IncomingMessage, res: ServerRespon
     sendHtml(
       res,
       500,
-      renderOAuthCallbackHtml(false, 'Konfigurasi client Digitalside ID belum lengkap di server.')
+      renderOAuthCallbackHtml(false, 'Login Digitalside ID sedang tidak tersedia sementara.')
     );
     return;
   }

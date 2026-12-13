@@ -8,8 +8,8 @@ export function preloadExtractedSprites(scene: Phaser.Scene): void {
   scene.load.image('player-city-car', '/assets/extracted/td_city_car.png');
   scene.load.image('raw-td-red-car', '/assets/extracted/td_red_car.png');
 
-  // Downward-facing oncoming enemy & boss sprites
-  scene.load.image('enemy-angkot-chaos', '/assets/extracted/td_angkot_chaos.png');
+  // Enemy & boss sprites
+  scene.load.image('raw-enemy-angkot', '/assets/extracted/td_angkot_chaos.png');
   scene.load.image('enemy-lawan-arah', '/assets/extracted/td_lawan_arah.png');
   scene.load.image('enemy-truk-odol', '/assets/extracted/td_truk_odol.png');
   scene.load.image('boss-raja-odol', '/assets/extracted/td_boss_raja_odol.png');
@@ -26,7 +26,7 @@ export function generateAllGameTextures(scene: Phaser.Scene): void {
 
   const cityCarImg = scene.textures.get('player-city-car').getSourceImage() as HTMLImageElement;
   const redCarImg = scene.textures.get('raw-td-red-car').getSourceImage() as HTMLImageElement;
-  const angkotDownImg = scene.textures.get('enemy-angkot-chaos').getSourceImage() as HTMLImageElement;
+  const angkotDownImg = scene.textures.get('raw-enemy-angkot').getSourceImage() as HTMLImageElement;
   const bossOdolImg = scene.textures.get('boss-raja-odol').getSourceImage() as HTMLImageElement;
 
   // ============================================================================
@@ -429,8 +429,94 @@ export function generateAllGameTextures(scene: Phaser.Scene): void {
   });
 
   // ============================================================================
-  // 2. DOWNWARD-FACING ONCOMING ENEMIES & BOSSES (Headlights at BOTTOM)
+  // 2. TRAFFIC ENEMIES & BOSSES
   // ============================================================================
+
+  // Enemy Angkot Chaos (Upward-facing same-direction traffic: front at TOP, rear & taillights at BOTTOM)
+  createCanvasTex(scene, 'enemy-angkot-chaos', 199, 294, (ctx) => {
+    if (angkotDownImg && angkotDownImg.width > 0) {
+      ctx.save();
+      ctx.translate(199 / 2, 294 / 2);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(angkotDownImg, -199 / 2, -294 / 2, 199, 294);
+      ctx.restore();
+    }
+
+    // Paint clean rear cabin details at BOTTOM so rear faces the player authentically
+    // Rear roof/trunk trim
+    ctx.fillStyle = '#C2410C';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(30, 232, 139, 52, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rear tinted window
+    ctx.fillStyle = '#1E293B';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.roundRect(42, 236, 115, 22, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glass reflection slash on rear window
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(54, 254);
+    ctx.lineTo(74, 240);
+    ctx.stroke();
+
+    // Yellow Indonesian public-transport rear license plate
+    ctx.fillStyle = '#EAB308';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(78, 263, 43, 14, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rear bumper shadow strip
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.roundRect(34, 280, 131, 8, 4);
+    ctx.fill();
+
+    // Twin Red Taillights + Amber Turn Indicators at BOTTOM
+    ctx.fillStyle = '#DC2626';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(36, 262, 28, 12, 3);
+    ctx.roundRect(135, 262, 28, 12, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.roundRect(37, 263, 8, 10, 2);
+    ctx.roundRect(154, 263, 8, 10, 2);
+    ctx.fill();
+  });
+
+  // Glowing Rear Brake Light Flare Overlay for Angkot sudden braking ("rem mendadak")
+  createCanvasTex(scene, 'fx-angkot-brake-glow', 160, 80, (ctx) => {
+    const drawBrakeLamp = (cx: number, cy: number) => {
+      const outer = ctx.createRadialGradient(cx, cy, 2, cx, cy, 34);
+      outer.addColorStop(0, 'rgba(255, 220, 220, 1)');
+      outer.addColorStop(0.22, 'rgba(255, 60, 60, 0.92)');
+      outer.addColorStop(0.55, 'rgba(220, 38, 38, 0.45)');
+      outer.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawBrakeLamp(42, 40);
+    drawBrakeLamp(118, 40);
+  });
 
   // Enemy Proyek Jalan (Downward-facing Utility Vehicle with Hazard Stripes & Amber Beacons)
   createCanvasTex(scene, 'enemy-proyek-jalan', 199, 294, (ctx) => {
@@ -1048,73 +1134,203 @@ export function generateAllGameTextures(scene: Phaser.Scene): void {
   });
 
   // ============================================================================
-  // REALISTIC VOLUMETRIC VEHICLE HEADLIGHT BEAM (Soft Gradient & Dual Core)
+  // REALISTIC VOLUMETRIC VEHICLE HEADLIGHT BEAMS (Smooth Feathered Gradients)
   // ============================================================================
-  createCanvasTex(scene, 'fx-headlight-beam', 260, 360, (ctx) => {
-    // Twin headlights projecting forward (from y=350 up to y=20)
-    // Left beam origin: (108, 350), Right beam origin: (152, 350)
-    // We create a soft, feathered trapezoidal volumetric light cone with additive radial highlights
 
-    // 1. Overall forward light cone gradient
-    const coneGrad = ctx.createLinearGradient(130, 350, 130, 10);
-    coneGrad.addColorStop(0, 'rgba(255, 255, 240, 0.45)');
-    coneGrad.addColorStop(0.25, 'rgba(254, 240, 138, 0.30)');
-    coneGrad.addColorStop(0.6, 'rgba(250, 204, 21, 0.14)');
-    coneGrad.addColorStop(0.85, 'rgba(234, 179, 8, 0.05)');
-    coneGrad.addColorStop(1, 'rgba(234, 179, 8, 0)');
-
+  // Helper: feather any canvas beam horizontally + vertically so zero hard edges remain
+  const applySoftBeamFeather = (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    originY: number,
+    direction: 'up' | 'down'
+  ) => {
+    // Soft vertical fade mask at origin & far end
     ctx.save();
+    ctx.globalCompositeOperation = 'destination-in';
+
+    const vMask =
+      direction === 'up'
+        ? ctx.createLinearGradient(0, originY + 14, 0, 0)
+        : ctx.createLinearGradient(0, originY - 14, 0, h);
+    vMask.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    vMask.addColorStop(0.06, 'rgba(255, 255, 255, 0.92)');
+    vMask.addColorStop(0.22, 'rgba(255, 255, 255, 1)');
+    vMask.addColorStop(0.62, 'rgba(255, 255, 255, 0.62)');
+    vMask.addColorStop(0.86, 'rgba(255, 255, 255, 0.22)');
+    vMask.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = vMask;
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft lateral (left-center-right) fade so cone sides never look sharp
+    const hMask = ctx.createLinearGradient(0, 0, w, 0);
+    hMask.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    hMask.addColorStop(0.18, 'rgba(255, 255, 255, 0.55)');
+    hMask.addColorStop(0.38, 'rgba(255, 255, 255, 0.95)');
+    hMask.addColorStop(0.5, 'rgba(255, 255, 255, 1)');
+    hMask.addColorStop(0.62, 'rgba(255, 255, 255, 0.95)');
+    hMask.addColorStop(0.82, 'rgba(255, 255, 255, 0.55)');
+    hMask.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = hMask;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  };
+
+  // Single-Headlamp Motorcycle / Bajaj Volumetric Beam (Smooth Gaussian Gradient)
+  createCanvasTex(scene, 'fx-headlight-beam-single', 220, 340, (ctx) => {
+    const cx = 110;
+    const originY = 320;
+
+    // 1. Wide ambient warm-gold spill cone
+    for (let step = 0; step < 9; step++) {
+      const t = step / 8; // 0 = near headlamp, 1 = far road
+      const py = originY - t * 250;
+      const rx = 18 + t * 82;
+      const ry = 22 + t * 68;
+      const alpha = 0.26 * Math.pow(1 - t, 1.35);
+      const spill = ctx.createRadialGradient(cx, py, 2, cx, py, Math.max(rx, ry));
+      spill.addColorStop(0, `rgba(255, 252, 224, ${(alpha * 1.4).toFixed(3)})`);
+      spill.addColorStop(0.38, `rgba(254, 240, 138, ${alpha.toFixed(3)})`);
+      spill.addColorStop(0.75, `rgba(250, 204, 21, ${(alpha * 0.42).toFixed(3)})`);
+      spill.addColorStop(1, 'rgba(250, 204, 21, 0)');
+
+      ctx.save();
+      ctx.translate(cx, py);
+      ctx.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
+      ctx.fillStyle = spill;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(rx, ry), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Soft central focused high-beam core gradient
+    const beamGrad = ctx.createLinearGradient(cx, originY, cx, 24);
+    beamGrad.addColorStop(0, 'rgba(255, 255, 250, 0.72)');
+    beamGrad.addColorStop(0.2, 'rgba(254, 249, 195, 0.44)');
+    beamGrad.addColorStop(0.55, 'rgba(254, 240, 138, 0.20)');
+    beamGrad.addColorStop(0.85, 'rgba(250, 204, 21, 0.06)');
+    beamGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+
+    ctx.fillStyle = beamGrad;
     ctx.beginPath();
-    ctx.moveTo(102, 350);
-    ctx.lineTo(12, 30);
-    ctx.quadraticCurveTo(130, 0, 248, 30);
-    ctx.lineTo(158, 350);
+    ctx.moveTo(cx - 10, originY);
+    ctx.quadraticCurveTo(cx - 56, 170, 26, 40);
+    ctx.quadraticCurveTo(cx, 10, 194, 40);
+    ctx.quadraticCurveTo(cx + 56, 170, cx + 10, originY);
     ctx.closePath();
-    ctx.fillStyle = coneGrad;
     ctx.fill();
 
-    // 2. Dual Intense Xenon Bulb Hotspots at Vehicle Bumper
-    const leftBulbGrad = ctx.createRadialGradient(108, 348, 2, 108, 348, 48);
-    leftBulbGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-    leftBulbGrad.addColorStop(0.2, 'rgba(254, 240, 138, 0.70)');
-    leftBulbGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.25)');
-    leftBulbGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = leftBulbGrad;
+    // 3. Apply smooth multi-axis feather mask BEFORE drawing crisp headlamp bulb flare
+    applySoftBeamFeather(ctx, 220, 340, originY, 'up');
+
+    // 4. Intense single motorcycle headlamp bulb hotspot & halo at origin
+    const bulbHalo = ctx.createRadialGradient(cx, originY, 1, cx, originY, 44);
+    bulbHalo.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    bulbHalo.addColorStop(0.18, 'rgba(254, 249, 195, 0.85)');
+    bulbHalo.addColorStop(0.45, 'rgba(254, 240, 138, 0.36)');
+    bulbHalo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = bulbHalo;
     ctx.beginPath();
-    ctx.arc(108, 348, 48, 0, Math.PI * 2);
+    ctx.arc(cx, originY, 44, 0, Math.PI * 2);
     ctx.fill();
+  });
 
-    const rightBulbGrad = ctx.createRadialGradient(152, 348, 2, 152, 348, 48);
-    rightBulbGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-    rightBulbGrad.addColorStop(0.2, 'rgba(254, 240, 138, 0.70)');
-    rightBulbGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.25)');
-    rightBulbGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = rightBulbGrad;
-    ctx.beginPath();
-    ctx.arc(152, 348, 48, 0, Math.PI * 2);
-    ctx.fill();
+  // Twin-Headlamp 4-Wheeler Volumetric Beam (Soft Feathered Dual Cones)
+  createCanvasTex(scene, 'fx-headlight-beam', 260, 360, (ctx) => {
+    const originY = 342;
+    const drawTwinLayer = (bx: number, driftX: number) => {
+      for (let step = 0; step < 8; step++) {
+        const t = step / 7;
+        const px = bx + driftX * t;
+        const py = originY - t * 255;
+        const rx = 20 + t * 62;
+        const ry = 24 + t * 70;
+        const alpha = 0.22 * Math.pow(1 - t, 1.3);
+        const rGrad = ctx.createRadialGradient(px, py, 2, px, py, Math.max(rx, ry));
+        rGrad.addColorStop(0, `rgba(255, 252, 230, ${(alpha * 1.35).toFixed(3)})`);
+        rGrad.addColorStop(0.42, `rgba(254, 240, 138, ${alpha.toFixed(3)})`);
+        rGrad.addColorStop(0.78, `rgba(250, 204, 21, ${(alpha * 0.35).toFixed(3)})`);
+        rGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
 
-    // 3. Central Convergence Hotspot on Road Asphalt (where both beams intersect)
-    const roadHotspot = ctx.createRadialGradient(130, 210, 10, 130, 210, 95);
-    roadHotspot.addColorStop(0, 'rgba(254, 240, 138, 0.35)');
-    roadHotspot.addColorStop(0.45, 'rgba(250, 204, 21, 0.16)');
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
+        ctx.fillStyle = rGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(rx, ry), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+
+    drawTwinLayer(106, -34);
+    drawTwinLayer(154, 34);
+
+    // Central asphalt convergence glow
+    const roadHotspot = ctx.createRadialGradient(130, 205, 8, 130, 205, 105);
+    roadHotspot.addColorStop(0, 'rgba(254, 249, 195, 0.36)');
+    roadHotspot.addColorStop(0.45, 'rgba(254, 240, 138, 0.16)');
     roadHotspot.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = roadHotspot;
     ctx.beginPath();
-    ctx.ellipse(130, 210, 65, 95, 0, 0, Math.PI * 2);
+    ctx.arc(130, 205, 105, 0, Math.PI * 2);
     ctx.fill();
 
-    // 4. Subtle Volumetric Dust & Atmospheric Haze Streamers
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.18)';
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.moveTo(108, 345);
-    ctx.lineTo(60, 80);
-    ctx.moveTo(152, 345);
-    ctx.lineTo(200, 80);
-    ctx.stroke();
+    applySoftBeamFeather(ctx, 260, 360, originY, 'up');
 
-    ctx.restore();
+    // Dual Xenon Bulb Hotspots at Bumper
+    for (const bx of [106, 154]) {
+      const bulbGrad = ctx.createRadialGradient(bx, originY, 2, bx, originY, 44);
+      bulbGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      bulbGrad.addColorStop(0.22, 'rgba(254, 240, 138, 0.72)');
+      bulbGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.24)');
+      bulbGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = bulbGrad;
+      ctx.beginPath();
+      ctx.arc(bx, originY, 44, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // Downward-Pointing Volumetric Headlight Gradient for Oncoming Motorcycles (Lawan Arah)
+  createCanvasTex(scene, 'fx-enemy-headlight-down', 180, 260, (ctx) => {
+    const cx = 90;
+    const originY = 20;
+
+    for (let step = 0; step < 8; step++) {
+      const t = step / 7;
+      const py = originY + t * 190;
+      const rx = 14 + t * 62;
+      const ry = 18 + t * 52;
+      const alpha = 0.25 * Math.pow(1 - t, 1.35);
+      const spill = ctx.createRadialGradient(cx, py, 2, cx, py, Math.max(rx, ry));
+      spill.addColorStop(0, `rgba(255, 250, 220, ${(alpha * 1.4).toFixed(3)})`);
+      spill.addColorStop(0.4, `rgba(253, 224, 71, ${alpha.toFixed(3)})`);
+      spill.addColorStop(0.78, `rgba(249, 115, 22, ${(alpha * 0.35).toFixed(3)})`);
+      spill.addColorStop(1, 'rgba(249, 115, 22, 0)');
+
+      ctx.save();
+      ctx.translate(cx, py);
+      ctx.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
+      ctx.fillStyle = spill;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(rx, ry), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    applySoftBeamFeather(ctx, 180, 260, originY, 'down');
+
+    const bulbFlare = ctx.createRadialGradient(cx, originY, 1, cx, originY, 34);
+    bulbFlare.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+    bulbFlare.addColorStop(0.24, 'rgba(254, 240, 138, 0.78)');
+    bulbFlare.addColorStop(0.55, 'rgba(251, 146, 60, 0.26)');
+    bulbFlare.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = bulbFlare;
+    ctx.beginPath();
+    ctx.arc(cx, originY, 34, 0, Math.PI * 2);
+    ctx.fill();
   });
 
   // ============================================================================

@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useEffect } from 'react';
 import { useGameStore } from './stores/gameStore';
+import { useAuthStore } from './stores/authStore';
 import { MainMenuScreen } from './screens/MainMenu/MainMenuScreen';
 import { GarageScreen } from './screens/Garage/GarageScreen';
 import { SettingsScreen } from './screens/Settings/SettingsScreen';
@@ -18,6 +20,10 @@ export default function App() {
   const screen = useGameStore((s) => s.screen);
   const modal = useGameStore((s) => s.modal);
   const setModal = useGameStore((s) => s.setModal);
+
+  useEffect(() => {
+    useAuthStore.getState().refreshAuthStatus({ autoLoadCloudProfile: true });
+  }, []);
 
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden bg-[#0B101E] text-[#F8FAFC]">

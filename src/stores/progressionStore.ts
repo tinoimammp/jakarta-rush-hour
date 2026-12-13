@@ -4,6 +4,8 @@ import { z } from 'zod';
 export type WorkshopStatKey = 'chassis' | 'engine' | 'weapons' | 'exhaust' | 'magnet';
 
 const ProgressionSchema = z.object({
+  playerName: z.string().min(1).max(32).default('Warga Jakarta'),
+  playerKey: z.string().min(1).max(48).default('warga-jakarta'),
   coins: z.number().min(0).default(1450),
   tokens: z.number().min(0).default(120),
   bestScore: z.number().min(0).default(0),
@@ -31,6 +33,8 @@ const ProgressionSchema = z.object({
 export type ProgressionData = z.infer<typeof ProgressionSchema>;
 
 interface ProgressionState extends ProgressionData {
+  setPlayerIdentity: (name: string) => void;
+  hydrateFromCloud: (data: Partial<ProgressionData>) => void;
   addCoins: (amount: number) => void;
   spendCoins: (amount: number) => boolean;
   addTokens: (amount: number) => void;
@@ -48,6 +52,16 @@ interface ProgressionState extends ProgressionData {
 }
 
 const STORAGE_KEY = 'jrh_progression_v1';
+
+function toSlugKey(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return slug || 'warga-jakarta';
+}
 
 function loadProgression(): ProgressionData {
   try {
@@ -72,6 +86,31 @@ const initialProgression = loadProgression();
 export const useProgressionStore = create<ProgressionState>((set, get) => ({
   ...initialProgression,
 
+  setPlayerIdentity: (name) => {
+    const cleanName = name.trim().slice(0, 28) || 'Warga Jakarta';
+    const cleanKey = toSlugKey(cleanName);
+    set((s) => {
+      const next: ProgressionData = {
+        ...s,
+        playerName: cleanName,
+        playerKey: cleanKey,
+      };
+      saveProgression(next);
+      return next;
+    });
+  },
+
+  hydrateFromCloud: (data) => {
+    set((s) => {
+      const next: ProgressionData = ProgressionSchema.parse({
+        ...s,
+        ...data,
+      });
+      saveProgression(next);
+      return next;
+    });
+  },
+
   addCoins: (amount) => {
     set((s) => {
       const next = { ...s, coins: s.coins + Math.max(0, Math.floor(amount)) };
@@ -81,10 +120,12 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   },
 
   spendCoins: (amount) => {
+    const safeAmount = Math.floor(amount);
+    if (isNaN(safeAmount) || safeAmount <= 0) return false;
     const current = get().coins;
-    if (current < amount) return false;
+    if (current < safeAmount) return false;
     set((s) => {
-      const next = { ...s, coins: s.coins - amount };
+      const next = { ...s, coins: s.coins - safeAmount };
       saveProgression(next);
       return next;
     });
@@ -92,18 +133,22 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   },
 
   addTokens: (amount) => {
+    const safeAmount = Math.floor(amount);
+    if (isNaN(safeAmount) || safeAmount <= 0) return;
     set((s) => {
-      const next = { ...s, tokens: s.tokens + Math.max(0, Math.floor(amount)) };
+      const next = { ...s, tokens: s.tokens + safeAmount };
       saveProgression(next);
       return next;
     });
   },
 
   spendTokens: (amount) => {
+    const safeAmount = Math.floor(amount);
+    if (isNaN(safeAmount) || safeAmount <= 0) return false;
     const current = get().tokens;
-    if (current < amount) return false;
+    if (current < safeAmount) return false;
     set((s) => {
-      const next = { ...s, tokens: s.tokens - amount };
+      const next = { ...s, tokens: s.tokens - safeAmount };
       saveProgression(next);
       return next;
     });
@@ -111,13 +156,16 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   },
 
   exchangeTokensForCoins: (tokensToSpend, coinsToReceive) => {
+    const safeSpend = Math.floor(tokensToSpend);
+    const safeReceive = Math.floor(coinsToReceive);
+    if (isNaN(safeSpend) || isNaN(safeReceive) || safeSpend <= 0 || safeReceive <= 0) return false;
     const currentTokens = get().tokens;
-    if (currentTokens < tokensToSpend || tokensToSpend <= 0) return false;
+    if (currentTokens < safeSpend) return false;
     set((s) => {
       const next = {
         ...s,
-        tokens: s.tokens - tokensToSpend,
-        coins: s.coins + coinsToReceive,
+        tokens: s.tokens - safeSpend,
+        coins: s.coins + safeReceive,
       };
       saveProgression(next);
       return next;
@@ -128,6 +176,8 @@ export const useProgressionStore = create<ProgressionState>((set, get) => ({
   recordRunResult: ({ score, survivalTimeSec, enemiesDefeated, bossesDefeated, coinsEarned }) => {
     set((s) => {
       const next: ProgressionData = {
+        playerName: s.playerName,
+        playerKey: s.playerKey,
         coins: s.coins + Math.floor(coinsEarned),
         tokens: s.tokens + bossesDefeated * 15,
         bestScore: Math.max(s.bestScore, Math.floor(score)),

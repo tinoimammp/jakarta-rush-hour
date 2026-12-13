@@ -16,6 +16,7 @@ interface GarageState {
   equipVehicle: (id: VehicleId) => void;
   unlockVehicle: (id: VehicleId) => boolean;
   isUnlocked: (id: VehicleId) => boolean;
+  hydrateGarageFromCloud: (unlockedIds: string[], equippedId: string) => void;
 }
 
 const STORAGE_KEY = 'jrh_garage_v1';
@@ -85,4 +86,21 @@ export const useGarageStore = create<GarageState>((set, get) => ({
   },
 
   isUnlocked: (id) => get().unlockedVehicles.includes(id),
+
+  hydrateGarageFromCloud: (unlockedIds, equippedId) => {
+    const validIds = VEHICLES.map((v) => v.id);
+    const unlocked = unlockedIds.filter((id): id is VehicleId =>
+      validIds.includes(id as VehicleId)
+    );
+    if (!unlocked.includes('motor-ojol')) unlocked.unshift('motor-ojol');
+    const equipped = unlocked.includes(equippedId as VehicleId)
+      ? (equippedId as VehicleId)
+      : 'motor-ojol';
+    set({
+      unlockedVehicles: unlocked,
+      equippedVehicle: equipped,
+      selectedVehicle: equipped,
+    });
+    saveGarage(unlocked, equipped);
+  },
 }));

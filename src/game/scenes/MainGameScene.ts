@@ -27,6 +27,8 @@ interface ActiveEnemy {
   label?: Phaser.GameObjects.Text;
   labelBg?: Phaser.GameObjects.Rectangle;
   bracketGraphics?: Phaser.GameObjects.Graphics;
+  headlightSprite?: Phaser.GameObjects.Image;
+  brakeLightSprite?: Phaser.GameObjects.Image;
   archetype: EnemyArchetype;
   hp: number;
   maxHp: number;
@@ -231,14 +233,20 @@ export class MainGameScene extends Phaser.Scene {
       .setStrokeStyle(3, 0x4ade80, 0.9)
       .setDepth(18);
 
-    // Realistic Volumetric Headlight Beam with ADD blend mode and feathered gradient falloff
+    // Realistic Volumetric Headlight Beam with ADD blend mode and soft feathered gradient falloff
+    const isSingleHeadlamp =
+      this.vehicleConfig.id === 'motor-ojol' || this.vehicleConfig.id === 'bajaj';
     this.headlightCone = this.add
-      .image(startX, startY - 20, 'fx-headlight-beam')
-      .setOrigin(0.5, 0.96)
+      .image(
+        startX,
+        startY - 20,
+        isSingleHeadlamp ? 'fx-headlight-beam-single' : 'fx-headlight-beam'
+      )
+      .setOrigin(0.5, 0.94)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(13)
-      .setScale(this.entityScale * 1.15)
-      .setAlpha(0.85);
+      .setScale(this.entityScale * (isSingleHeadlamp ? 0.98 : 1.15))
+      .setAlpha(0.9);
 
     // Player Sprite with crisp high-res display dimensions scaled to viewport road width
     const [pw, ph] = this.getPlayerDisplayDims();
@@ -362,6 +370,13 @@ export class MainGameScene extends Phaser.Scene {
   }
 
   private cleanupScene(): void {
+    audioSystem.stopMusic();
+    try {
+      this.tweens?.killAll();
+      this.time?.removeAllEvents();
+    } catch {
+      // Ignore if Phaser engine already torn down
+    }
     this.unsubscribers.forEach((unsub) => unsub());
     this.unsubscribers = [];
   }
@@ -638,11 +653,16 @@ export class MainGameScene extends Phaser.Scene {
     this.playerSprite.angle = Phaser.Math.Linear(this.playerSprite.angle, targetAngle, 0.22);
 
     this.playerBaseRing.setPosition(this.playerSprite.x, this.playerSprite.y + 4);
-    const frontOffset = this.playerSprite.displayHeight * 0.38;
+    const isSingleHeadlamp =
+      this.vehicleConfig.id === 'motor-ojol' || this.vehicleConfig.id === 'bajaj';
+    const frontOffset = this.playerSprite.displayHeight * (isSingleHeadlamp ? 0.34 : 0.38);
     this.headlightCone.setPosition(this.playerSprite.x, this.playerSprite.y - frontOffset);
     this.headlightCone.angle = this.playerSprite.angle;
-    this.headlightCone.setScale(this.entityScale * 1.15);
-    this.headlightCone.setVisible(graphicsQuality !== 'low');
+    this.headlightCone.setScale(this.entityScale * (isSingleHeadlamp ? 0.98 : 1.15));
+    this.headlightCone.setVisible(true);
+    this.headlightCone.setAlpha(
+      graphicsQuality === 'low' ? 0.62 : graphicsQuality === 'medium' ? 0.88 : 0.98
+    );
     this.shieldCircle.setPosition(this.playerSprite.x, this.playerSprite.y);
 
     // Adaptive Exhaust trail smoke particles based on Graphics Quality
@@ -2532,6 +2552,28 @@ export class MainGameScene extends Phaser.Scene {
       bracketGraphics = this.add.graphics().setDepth(16);
     }
 
+    let headlightSprite: Phaser.GameObjects.Image | undefined;
+    if (archetype === 'lawan-arah') {
+      headlightSprite = this.add
+        .image(spawnX, spawnY + eh * 0.08, 'fx-enemy-headlight-down')
+        .setOrigin(0.5, 0.08)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(14)
+        .setScale(this.entityScale * 0.88)
+        .setAlpha(0.88);
+    }
+
+    let brakeLightSprite: Phaser.GameObjects.Image | undefined;
+    if (archetype === 'angkot-chaos') {
+      brakeLightSprite = this.add
+        .image(spawnX, spawnY + eh * 0.39, 'fx-angkot-brake-glow')
+        .setOrigin(0.5, 0.5)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(16)
+        .setDisplaySize(ew * 0.88, eh * 0.34)
+        .setVisible(false);
+    }
+
     this.enemies.push({
       sprite,
       hpBarBg,
@@ -2539,6 +2581,8 @@ export class MainGameScene extends Phaser.Scene {
       label,
       labelBg,
       bracketGraphics,
+      headlightSprite,
+      brakeLightSprite,
       archetype,
       hp: maxHp,
       maxHp,
@@ -2638,14 +2682,14 @@ export class MainGameScene extends Phaser.Scene {
       // Unique Archetype Behaviors
       switch (e.archetype) {
         case 'angkot-chaos': {
-          // Suddenly swerves lanes or brakes unpredictably ("ngetem mendadak")
+          // Suddenly swerves lanes or brakes unpredictably ("rem / ngetem mendadak")
           if (e.aiTimer >= 1200) {
             e.aiTimer = 0;
             const r = Math.random();
-            if (r < 0.3) {
+            if (r < 0.32) {
               e.aiState = 'brake';
               e.vx = 0;
-            } else if (r < 0.65) {
+            } else if (r < 0.68) {
               e.aiState = 'swerve';
               e.vx = (Math.random() < 0.5 ? -1 : 1) * 115;
             } else {
@@ -2653,8 +2697,12 @@ export class MainGameScene extends Phaser.Scene {
               e.vx = 0;
             }
           }
-          const vy = e.aiState === 'brake' ? e.speed * 0.35 : e.speed;
-          e.sprite.y += vy * slowFactor * dt;
+          // When braking suddenly on the road, forward road speed drops near 0 so closing downward screen speed surges!
+          const vy =
+            e.aiState === 'brake'
+              ? Math.max(this.scrollSpeed * 0.9, e.speed * 1.95)
+              : e.speed * slowFactor;
+          e.sprite.y += vy * dt;
           e.sprite.x += e.vx * slowFactor * dt;
           e.sprite.angle = Phaser.Math.Clamp(e.vx * 0.07, -12, 12);
           break;
@@ -2770,6 +2818,29 @@ export class MainGameScene extends Phaser.Scene {
       e.hpBarFill.setPosition(e.sprite.x - 21, barY);
       e.hpBarFill.width = Math.max(0, 42 * (e.hp / e.maxHp));
 
+      if (e.headlightSprite) {
+        const rad = Phaser.Math.DegToRad(e.sprite.angle);
+        const offsetY = e.sprite.displayHeight * 0.08;
+        e.headlightSprite.setPosition(
+          e.sprite.x - Math.sin(rad) * offsetY,
+          e.sprite.y + Math.cos(rad) * offsetY
+        );
+        e.headlightSprite.angle = e.sprite.angle;
+      }
+      if (e.brakeLightSprite) {
+        const isBraking = e.aiState === 'brake';
+        e.brakeLightSprite.setVisible(isBraking);
+        if (isBraking) {
+          const rad = Phaser.Math.DegToRad(e.sprite.angle);
+          const rearOffsetY = e.sprite.displayHeight * 0.39;
+          e.brakeLightSprite.setPosition(
+            e.sprite.x - Math.sin(rad) * rearOffsetY,
+            e.sprite.y + Math.cos(rad) * rearOffsetY
+          );
+          e.brakeLightSprite.angle = e.sprite.angle;
+          e.brakeLightSprite.setAlpha(0.75 + Math.sin(this.time.now * 0.025) * 0.2);
+        }
+      }
       if (e.labelBg) {
         e.labelBg.setPosition(e.sprite.x, barY - 22);
       }
@@ -3408,6 +3479,8 @@ export class MainGameScene extends Phaser.Scene {
     e.label?.destroy();
     e.labelBg?.destroy();
     e.bracketGraphics?.destroy();
+    e.headlightSprite?.destroy();
+    e.brakeLightSprite?.destroy();
   }
 
   private damageBoss(amount: number, colorHex: string): void {

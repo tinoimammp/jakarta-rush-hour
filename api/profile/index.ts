@@ -1,10 +1,10 @@
 import type { ServerResponse } from 'node:http';
-import { upsertProfile } from '../../server/db';
+import { upsertProfile } from '../../server/db.js';
 import {
   getAuthenticatedDigitalsideSession,
   isAllowedRequestOrigin,
-} from '../../server/oauth';
-import { readJsonBody, sendJson, VercelNodeRequest } from '../../server/vercelHttp';
+} from '../../server/oauth.js';
+import { readJsonBody, sendJson, VercelNodeRequest } from '../../server/vercelHttp.js';
 
 export default async function handler(req: VercelNodeRequest, res: ServerResponse) {
   if (req.method !== 'POST') {

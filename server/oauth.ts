@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ensureSchema, getPool } from './db';
+import { ensureSchema, getPool } from './db.js';
 
 export const DIGITALSIDE_BASE_URL = 'https://auth.digitalside.my.id';
 export const DIGITALSIDE_AUTHORIZE_URL = `${DIGITALSIDE_BASE_URL}/oauth/authorize`;
@@ -238,13 +238,17 @@ export async function createOAuthState(): Promise<{ state: string; nonce: string
   const expiresAt = now + STATE_TTL_MS;
 
   if (await ensureOAuthTables()) {
-    const db = getPool()!;
-    await db.query(`DELETE FROM oauth_states WHERE expires_at <= $1`, [now]);
-    await db.query(
-      `INSERT INTO oauth_states (state, nonce_hash, expires_at) VALUES ($1, $2, $3)`,
-      [state, nonceHash, expiresAt]
-    );
-    return { state, nonce };
+    try {
+      const db = getPool()!;
+      await db.query(`DELETE FROM oauth_states WHERE expires_at <= $1`, [now]);
+      await db.query(
+        `INSERT INTO oauth_states (state, nonce_hash, expires_at) VALUES ($1, $2, $3)`,
+        [state, nonceHash, expiresAt]
+      );
+      return { state, nonce };
+    } catch (err) {
+      console.warn('OAuth state DB write fallback to memory:', (err as Error).message);
+    }
   }
 
   for (const [k, entry] of pendingStates.entries()) {
@@ -268,16 +272,21 @@ export async function consumeOAuthState(
 
   let entry: PendingStateEntry | undefined;
   if (await ensureOAuthTables()) {
-    const db = getPool()!;
-    const delRes = await db.query(
-      `DELETE FROM oauth_states WHERE state = $1 RETURNING nonce_hash, expires_at`,
-      [incomingState]
-    );
-    const row = delRes.rows[0] as { nonce_hash: string; expires_at: string | number } | undefined;
-    if (row) {
-      entry = { nonceHash: row.nonce_hash, expiresAt: Number(row.expires_at) };
+    try {
+      const db = getPool()!;
+      const delRes = await db.query(
+        `DELETE FROM oauth_states WHERE state = $1 RETURNING nonce_hash, expires_at`,
+        [incomingState]
+      );
+      const row = delRes.rows[0] as { nonce_hash: string; expires_at: string | number } | undefined;
+      if (row) {
+        entry = { nonceHash: row.nonce_hash, expiresAt: Number(row.expires_at) };
+      }
+    } catch (err) {
+      console.warn('OAuth state DB read fallback to memory:', (err as Error).message);
     }
-  } else {
+  }
+  if (!entry) {
     entry = pendingStates.get(incomingState);
     if (entry) pendingStates.delete(incomingState);
   }
@@ -298,35 +307,39 @@ export async function saveOAuthSession(
   const sidHash = sha256Hex(sessionId);
 
   if (await ensureOAuthTables()) {
-    const db = getPool()!;
-    await db.query(
-      `INSERT INTO oauth_sessions (
-        session_id_hash, digitalside_user_id, email, full_name, avatar,
-        access_token, refresh_token, token_expires_at, expires_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)
-      ON CONFLICT (session_id_hash) DO UPDATE SET
-        digitalside_user_id = EXCLUDED.digitalside_user_id,
-        email = EXCLUDED.email,
-        full_name = EXCLUDED.full_name,
-        avatar = EXCLUDED.avatar,
-        access_token = EXCLUDED.access_token,
-        refresh_token = EXCLUDED.refresh_token,
-        token_expires_at = EXCLUDED.token_expires_at,
-        expires_at = EXCLUDED.expires_at,
-        updated_at = CURRENT_TIMESTAMP`,
-      [
-        sidHash,
-        session.digitalsideUserId,
-        session.email,
-        session.fullName,
-        session.avatar,
-        session.accessToken,
-        session.refreshToken,
-        session.tokenExpiresAt,
-        session.expiresAt,
-      ]
-    );
-    return;
+    try {
+      const db = getPool()!;
+      await db.query(
+        `INSERT INTO oauth_sessions (
+          session_id_hash, digitalside_user_id, email, full_name, avatar,
+          access_token, refresh_token, token_expires_at, expires_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)
+        ON CONFLICT (session_id_hash) DO UPDATE SET
+          digitalside_user_id = EXCLUDED.digitalside_user_id,
+          email = EXCLUDED.email,
+          full_name = EXCLUDED.full_name,
+          avatar = EXCLUDED.avatar,
+          access_token = EXCLUDED.access_token,
+          refresh_token = EXCLUDED.refresh_token,
+          token_expires_at = EXCLUDED.token_expires_at,
+          expires_at = EXCLUDED.expires_at,
+          updated_at = CURRENT_TIMESTAMP`,
+        [
+          sidHash,
+          session.digitalsideUserId,
+          session.email,
+          session.fullName,
+          session.avatar,
+          session.accessToken,
+          session.refreshToken,
+          session.tokenExpiresAt,
+          session.expiresAt,
+        ]
+      );
+      return;
+    } catch (err) {
+      console.warn('OAuth session DB write fallback to memory:', (err as Error).message);
+    }
   }
 
   const now = Date.now();
@@ -347,28 +360,32 @@ async function getRawOAuthSession(sessionId: string | undefined): Promise<Stored
   const now = Date.now();
 
   if (await ensureOAuthTables()) {
-    const db = getPool()!;
-    const res = await db.query(
-      `SELECT * FROM oauth_sessions WHERE session_id_hash = $1 LIMIT 1`,
-      [sidHash]
-    );
-    const row = res.rows[0];
-    if (!row) return null;
-    const expiresAt = Number(row.expires_at);
-    if (expiresAt <= now) {
-      await db.query(`DELETE FROM oauth_sessions WHERE session_id_hash = $1`, [sidHash]);
-      return null;
+    try {
+      const db = getPool()!;
+      const res = await db.query(
+        `SELECT * FROM oauth_sessions WHERE session_id_hash = $1 LIMIT 1`,
+        [sidHash]
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      const expiresAt = Number(row.expires_at);
+      if (expiresAt <= now) {
+        await db.query(`DELETE FROM oauth_sessions WHERE session_id_hash = $1`, [sidHash]);
+        return null;
+      }
+      return {
+        digitalsideUserId: row.digitalside_user_id,
+        email: row.email ?? null,
+        fullName: row.full_name ?? null,
+        avatar: row.avatar ?? null,
+        accessToken: row.access_token,
+        refreshToken: row.refresh_token ?? null,
+        tokenExpiresAt: Number(row.token_expires_at),
+        expiresAt,
+      };
+    } catch (err) {
+      console.warn('OAuth session DB read fallback to memory:', (err as Error).message);
     }
-    return {
-      digitalsideUserId: row.digitalside_user_id,
-      email: row.email ?? null,
-      fullName: row.full_name ?? null,
-      avatar: row.avatar ?? null,
-      accessToken: row.access_token,
-      refreshToken: row.refresh_token ?? null,
-      tokenExpiresAt: Number(row.token_expires_at),
-      expiresAt,
-    };
   }
 
   const entry = memorySessions.get(sidHash);

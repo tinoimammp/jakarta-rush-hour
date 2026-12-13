@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
-import { handleAuthStatus } from '../../server/authHandlers';
-import { sendJson, VercelNodeRequest } from '../../server/vercelHttp';
+import { handleAuthStatus } from '../../server/authHandlers.js';
+import { sendJson, VercelNodeRequest } from '../../server/vercelHttp.js';
 
 export default async function handler(req: VercelNodeRequest, res: ServerResponse) {
   if (req.method !== 'GET') {

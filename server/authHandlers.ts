@@ -17,8 +17,8 @@ import {
   renderOAuthCallbackHtml,
   revokeDigitalsideSession,
   saveOAuthSession,
-} from './oauth';
-import { sendJson } from './vercelHttp';
+} from './oauth.js';
+import { sendJson } from './vercelHttp.js';
 
 const SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60; // 30 days
 const STATE_MAX_AGE_SEC = 10 * 60; // 10 minutes
@@ -40,22 +40,28 @@ export async function handleAuthUrl(req: IncomingMessage, res: ServerResponse): 
     return;
   }
 
-  const { state, nonce } = await createOAuthState();
-  appendSetCookie(res, STATE_COOKIE_NAME, nonce, {
-    path: '/auth/callback',
-    maxAge: STATE_MAX_AGE_SEC,
-  });
+  try {
+    const { state, nonce } = await createOAuthState();
+    appendSetCookie(res, STATE_COOKIE_NAME, nonce, {
+      path: '/auth/callback',
+      maxAge: STATE_MAX_AGE_SEC,
+    });
 
-  const params = new URLSearchParams({
-    client_id: creds.clientId,
-    redirect_uri: getRedirectUri(req, '/auth/callback'),
-    response_type: 'code',
-    state,
-  });
+    const params = new URLSearchParams({
+      client_id: creds.clientId,
+      redirect_uri: getRedirectUri(req, '/auth/callback'),
+      response_type: 'code',
+      state,
+    });
 
-  sendJson(res, 200, {
-    url: `${DIGITALSIDE_AUTHORIZE_URL}?${params.toString()}`,
-  });
+    sendJson(res, 200, {
+      url: `${DIGITALSIDE_AUTHORIZE_URL}?${params.toString()}`,
+    });
+  } catch {
+    sendJson(res, 500, {
+      error: 'Gagal menyiapkan sesi autentikasi Digitalside ID.',
+    });
+  }
 }
 
 export async function handleAuthCallback(req: IncomingMessage, res: ServerResponse): Promise<void> {

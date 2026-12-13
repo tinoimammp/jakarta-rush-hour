@@ -8,17 +8,17 @@ import {
   loadProfileWithAuth,
   submitLeaderboardEntry,
   upsertProfile,
-} from './server/db';
+} from './server/db.js';
 import {
   handleAuthCallback,
   handleAuthLogout,
   handleAuthStatus,
   handleAuthUrl,
-} from './server/authHandlers';
+} from './server/authHandlers.js';
 import {
   getAuthenticatedDigitalsideSession,
   isAllowedRequestOrigin,
-} from './server/oauth';
+} from './server/oauth.js';
 
 dotenv.config();
 

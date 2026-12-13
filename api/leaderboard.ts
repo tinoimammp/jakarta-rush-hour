@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
-import { getLeaderboardEntries, submitLeaderboardEntry } from '../server/db';
-import { readJsonBody, sendJson, VercelNodeRequest } from '../server/vercelHttp';
+import { getLeaderboardEntries, submitLeaderboardEntry } from '../server/db.js';
+import { readJsonBody, sendJson, VercelNodeRequest } from '../server/vercelHttp.js';
 
 export default async function handler(req: VercelNodeRequest, res: ServerResponse) {
   if (req.method === 'GET') {
